@@ -1,0 +1,44 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local whitelist = {
+	["ATRAXIOUS"] = true,
+	["berkin221"] = true,
+}
+
+local TalkBubbleShow = Instance.new("RemoteEvent")
+TalkBubbleShow.Name = "TalkBubbleShow"
+TalkBubbleShow.Parent = ReplicatedStorage
+
+local TalkModeChanged = Instance.new("RemoteEvent")
+TalkModeChanged.Name = "TalkModeChanged"
+TalkModeChanged.Parent = ReplicatedStorage
+
+local activeTalkMode = {}
+
+TalkModeChanged.OnServerEvent:Connect(function(player)
+	if not whitelist[player.Name] then return end
+
+	activeTalkMode[player] = not activeTalkMode[player]
+	TalkModeChanged:FireClient(player, activeTalkMode[player])
+end)
+
+local function hookChat(player)
+	player.Chatted:Connect(function(message)
+		if not whitelist[player.Name] then return end
+		if not activeTalkMode[player] then return end
+		TalkBubbleShow:FireAllClients(player, message)
+	end)
+
+	player.AncestryChanged:Connect(function()
+		if not player.Parent then
+			activeTalkMode[player] = nil
+		end
+	end)
+end
+
+Players.PlayerAdded:Connect(hookChat)
+
+for _, player in ipairs(Players:GetPlayers()) do
+	hookChat(player)
+end
